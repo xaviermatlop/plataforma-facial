@@ -1,23 +1,45 @@
-version: '3.8'
+version: "3.8"
 services:
-  facial-api:
-    build: ./microservicio_facial
-    container_name: facial_service
-    ports:
-      - "8181:5000"
-    restart: always
+  api_facial:
+    image: mi-api-facial:latest
+    container_name: api_facial
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - production_net
 
-  db:
-    image: postgres:15-alpine
-    container_name: postgres_db
+  caddy:
+    image: caddy:2-alpine
+    container_name: caddy_proxy
+    restart: unless-stopped
     ports:
-      - "5433:5432"
-    environment:
-      POSTGRES_DB: plataforma_juegos
-      POSTGRES_USER: admin
-      POSTGRES_PASSWORD: secretpassword
+      - "80:80"
+      - "443:443"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks:
+      - production_net
+
+  uptime_kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime_kuma
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    volumes:
+      - uptime-kuma-data:/app/data
+    networks:
+      - production_net
+
+networks:
+  production_net:
+    driver: bridge
 
 volumes:
-  pgdata:
+  caddy_data:
+  uptime-kuma-data:
