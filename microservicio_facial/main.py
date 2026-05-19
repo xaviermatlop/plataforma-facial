@@ -1,6 +1,8 @@
 from fastapi import FastAPI, File, UploadFile
 from deepface import DeepFace
 import shutil, os, traceback
+import logging
+from datetime import datetime
 
 app = FastAPI()
 
@@ -48,3 +50,27 @@ async def verify_img(img1: UploadFile = File(...), img2: UploadFile = File(...))
     finally:
         if os.path.exists(path1): os.remove(path1)
         if os.path.exists(path2): os.remove(path2)
+
+# Configuración de logging estructurado
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s %(name)s %(levelname)s %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+app = FastAPI()
+
+@app.get("/health")
+def health_check():
+    logger.info("Health check endpoint called")
+    return {
+        "status": "ok",
+        "message": "API de reconocimiento facial operativa",
+        "timestamp": datetime.utcnow().isoformat(),
+        "version": "1.0.0"
+    }
+
+@app.get("/ready")
+def readiness_check():
+    logger.info("Readiness check endpoint called")
+    return {"status": "ready"}
